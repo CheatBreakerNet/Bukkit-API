@@ -91,6 +91,12 @@ public final class CheatBreakerAPI extends JavaPlugin implements Listener {
         this.getCommand("cbm").setExecutor(new CBMessage());
         this.getCommand("cbt").setExecutor(new CBTitle());
 
+        if (getConfig().getBoolean("update-checker.enabled")) {
+            UpdateChecker updateChecker = new UpdateChecker(this);
+            getServer().getPluginManager().registerEvents(updateChecker, this);
+            getServer().getScheduler().runTaskTimerAsynchronously(this, updateChecker, 0L, TimeUnit.HOURS.toSeconds(24) * 20L);
+        }
+
         messenger.registerOutgoingPluginChannel(this, MESSAGE_CHANNEL);
         messenger.registerIncomingPluginChannel(this, MESSAGE_CHANNEL, (channel, player, bytes) -> {
             CBPacket packet = CBPacket.handle(netHandlerServer, bytes, player);
