@@ -48,6 +48,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.plugin.messaging.Messenger;
 import org.bukkit.util.Vector;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -58,6 +59,7 @@ import java.util.stream.Collectors;
 public final class CheatBreakerAPI extends JavaPlugin implements Listener {
 
     private static final String MESSAGE_CHANNEL = "cheatbreaker:pm";
+    private static final String VERSION_CHANNEL = "cheatbreaker:ver";
 
     @Getter private static CheatBreakerAPI instance;
     private final Set<UUID> playersRunningCheatBreaker = new HashSet<>();
@@ -102,6 +104,7 @@ public final class CheatBreakerAPI extends JavaPlugin implements Listener {
         }
 
         messenger.registerOutgoingPluginChannel(this, MESSAGE_CHANNEL);
+        messenger.registerOutgoingPluginChannel(this, VERSION_CHANNEL);
         messenger.registerIncomingPluginChannel(this, MESSAGE_CHANNEL, (channel, player, bytes) -> {
             CBPacket packet = CBPacket.handle(netHandlerServer, bytes, player);
             CBPacketReceivedEvent event;
@@ -116,6 +119,10 @@ public final class CheatBreakerAPI extends JavaPlugin implements Listener {
 
                     @EventHandler
                     public void onRegister(PlayerRegisterChannelEvent event) {
+                        if (event.getChannel().equals(VERSION_CHANNEL)) {
+                            event.getPlayer().sendPluginMessage(instance, VERSION_CHANNEL, getDescription().getVersion().getBytes(StandardCharsets.UTF_8));
+                        }
+
                         if (!event.getChannel().equals(MESSAGE_CHANNEL)) {
                             return;
                         }
