@@ -117,25 +117,11 @@ public final class CheatBreakerAPI extends JavaPlugin implements Listener {
                             return;
                         }
 
-                        playersNotRegistered.remove(event.getPlayer().getUniqueId());
-                        playersRunningCheatBreaker.add(event.getPlayer().getUniqueId());
+                        registerPlayer(event.getPlayer());
 
-                        muteMap.put(event.getPlayer().getUniqueId(), new ArrayList<>());
-
-                        if (voiceEnabled) {
-                            sendPacket(event.getPlayer(), new CBPacketServerRule(ServerRule.VOICE_ENABLED, true));
+                        if (CheatBreakerAPI.this.getConfig().getBoolean("auth-message.enabled")) {
+                            event.getPlayer().sendMessage(ChatColor.translateAlternateColorCodes('&', CheatBreakerAPI.this.getConfig().getString("auth-message.message")));
                         }
-
-                        if (packetQueue.containsKey(event.getPlayer().getUniqueId())) {
-                            packetQueue.get(event.getPlayer().getUniqueId()).forEach(p -> {
-                                sendPacket(event.getPlayer(), p);
-                            });
-
-                            packetQueue.remove(event.getPlayer().getUniqueId());
-                        }
-
-                        getServer().getPluginManager().callEvent(new PlayerRegisterCBEvent(event.getPlayer()));
-                        updateWorld(event.getPlayer());
                     }
 
                     @EventHandler
@@ -157,21 +143,24 @@ public final class CheatBreakerAPI extends JavaPlugin implements Listener {
                         playersNotRegistered.remove(event.getPlayer().getUniqueId());
                         playerActiveChannels.remove(event.getPlayer().getUniqueId());
                         muteMap.remove(event.getPlayer().getUniqueId());
+                        packetQueue.remove(event.getPlayer().getUniqueId());
                     }
 
                     @EventHandler(priority = EventPriority.LOWEST)
                     public void onJoin(PlayerJoinEvent event) {
                         Bukkit.getScheduler().runTaskLater(instance, () -> {
+                            if (Bukkit.getPlayer(event.getPlayer().getUniqueId()) != event.getPlayer()) {
+                                return;
+                            }
+
                             if (!isRunningCheatBreaker(event.getPlayer())) {
                                 playersNotRegistered.add(event.getPlayer().getUniqueId());
                                 packetQueue.remove(event.getPlayer().getUniqueId());
                                 if (CheatBreakerAPI.this.getConfig().getBoolean("kick.enabled")) {
                                     event.getPlayer().kickPlayer(ChatColor.translateAlternateColorCodes('&', CheatBreakerAPI.this.getConfig().getString("kick.message")));
                                 }
-                            } else if (CheatBreakerAPI.this.isRunningCheatBreaker(event.getPlayer()) && CheatBreakerAPI.this.getConfig().getBoolean("auth-message.enabled")) {
-                                event.getPlayer().sendMessage(ChatColor.translateAlternateColorCodes('&', CheatBreakerAPI.this.getConfig().getString("auth-message.message")));
                             }
-                        }, 2 * 20L);
+                        }, 10 * 20L);
                     }
 
                     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -179,14 +168,51 @@ public final class CheatBreakerAPI extends JavaPlugin implements Listener {
                         updateWorld(event.getPlayer());
                     }
 
-                    private void updateWorld(Player player) {
-                        String worldIdentifier = getWorldIdentifier(player.getWorld());
-
-                        sendPacket(player, new CBPacketUpdateWorld(worldIdentifier));
-                    }
-
                 }
         , this);
+
+        Bukkit.getScheduler().runTask(this, () -> {
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                if (isRunningCheatBreaker(player)) {
+                    continue;
+                }
+
+                if (player.getListeningPluginChannels().contains(MESSAGE_CHANNEL)) {
+                    registerPlayer(player);
+                } else {
+                    playersNotRegistered.add(player.getUniqueId());
+                    packetQueue.remove(player.getUniqueId());
+                }
+            }
+        });
+    }
+
+    private void registerPlayer(Player player) {
+        playersNotRegistered.remove(player.getUniqueId());
+        playersRunningCheatBreaker.add(player.getUniqueId());
+
+        muteMap.put(player.getUniqueId(), new ArrayList<>());
+
+        if (voiceEnabled) {
+            sendPacket(player, new CBPacketServerRule(ServerRule.VOICE_ENABLED, true));
+        }
+
+        if (packetQueue.containsKey(player.getUniqueId())) {
+            packetQueue.get(player.getUniqueId()).forEach(p -> {
+                sendPacket(player, p);
+            });
+
+            packetQueue.remove(player.getUniqueId());
+        }
+
+        getServer().getPluginManager().callEvent(new PlayerRegisterCBEvent(player));
+        updateWorld(player);
+    }
+
+    private void updateWorld(Player player) {
+        String worldIdentifier = getWorldIdentifier(player.getWorld());
+
+        sendPacket(player, new CBPacketUpdateWorld(worldIdentifier));
     }
 
     public String getWorldIdentifier(World world) {
