@@ -10,7 +10,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
@@ -21,7 +20,7 @@ import java.nio.charset.StandardCharsets;
 @RequiredArgsConstructor
 class UpdateChecker implements Runnable, Listener {
 
-    private static final String REPO_URL = "https://api.github.com/repos/CheatBreakerNet/Bukkit-API";
+    private static final String LATEST_RELEASE_URL = "https://api.github.com/repos/CheatBreakerNet/Bukkit-API/releases/latest";
 
     private final CheatBreakerAPI plugin;
 
@@ -30,11 +29,25 @@ class UpdateChecker implements Runnable, Listener {
     @Override
     public void run() {
         try {
-            JsonObject release = fetch("/releases/latest");
-            String tag = release.get("tag_name").getAsString();
-            String buildCommit = plugin.getDescription().getVersion();
+            URLConnection connection = new URL(LATEST_RELEASE_URL).openConnection();
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout(10000);
 
-            if (fetch("/compare/" + tag + "..." + buildCommit).get("behind_by").getAsInt() == 0) {
+            JsonObject release;
+            try (Reader reader = new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8)) {
+                release = new JsonParser().parse(reader).getAsJsonObject();
+            }
+
+            String tag = release.get("tag_name").getAsString();
+            String[] latest = tag.split("\\.");
+            String[] current = plugin.getDescription().getVersion().split("\\.");
+
+            int difference = 0;
+            for (int i = 0; difference == 0 && i < Math.min(latest.length, current.length); i++) {
+                difference = Integer.compare(Integer.parseInt(latest[i]), Integer.parseInt(current[i]));
+            }
+
+            if (difference <= 0) {
                 return;
             }
 
@@ -47,8 +60,8 @@ class UpdateChecker implements Runnable, Listener {
                         .filter(player -> player.hasPermission(plugin.getConfig().getString("permissions.update")))
                         .forEach(player -> player.sendMessage(message));
             });
-        } catch (FileNotFoundException e) {
-            plugin.getLogger().warning("Could not check for updates: this build is not from an official CheatBreakerAPI commit");
+        } catch (NumberFormatException e) {
+            plugin.getLogger().warning("Could not check for updates: the installed version or the latest release is not a version number");
         } catch (IOException | JsonParseException e) {
             plugin.getLogger().warning("Could not check for updates: " + e.getMessage());
         }
@@ -58,16 +71,6 @@ class UpdateChecker implements Runnable, Listener {
     public void onJoin(PlayerJoinEvent event) {
         if (updateMessage != null && event.getPlayer().hasPermission(plugin.getConfig().getString("permissions.update"))) {
             event.getPlayer().sendMessage(updateMessage);
-        }
-    }
-
-    private JsonObject fetch(String path) throws IOException {
-        URLConnection connection = new URL(REPO_URL + path).openConnection();
-        connection.setConnectTimeout(10000);
-        connection.setReadTimeout(10000);
-
-        try (Reader reader = new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8)) {
-            return new JsonParser().parse(reader).getAsJsonObject();
         }
     }
 }
