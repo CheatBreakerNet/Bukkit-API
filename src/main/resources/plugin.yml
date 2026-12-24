@@ -1,5 +1,5 @@
 name: ${project.name}
-version: ${git.commit.id.abbrev}
+version: "${git.commit.id.abbrev}"
 description: CheatBreaker Bukkit API
 author: CheatBreaker Development Team
 website: https://cheatbreaker.net
