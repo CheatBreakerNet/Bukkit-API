@@ -80,6 +80,8 @@ public final class CheatBreakerAPI extends JavaPlugin implements Listener {
 
     private final Map<UUID, List<CBPacket>> packetQueue = new HashMap<>();
 
+    private final Map<UUID, UUID> teammateLeaders = new HashMap<>();
+
     private final Map<UUID, List<UUID>> muteMap = new HashMap<>();
 
     private final Map<UUID, Function<World, String>> worldIdentifiers = new HashMap<>();
@@ -151,6 +153,7 @@ public final class CheatBreakerAPI extends JavaPlugin implements Listener {
                     public void onUnregister(PlayerUnregisterChannelEvent event) {
                         if (event.getChannel().equals(MESSAGE_CHANNEL)) {
                             playersRunningCheatBreaker.remove(event.getPlayer().getUniqueId());
+                            teammateLeaders.remove(event.getPlayer().getUniqueId());
                             playerActiveChannels.remove(event.getPlayer().getUniqueId());
                             muteMap.remove(event.getPlayer().getUniqueId());
 
@@ -163,6 +166,7 @@ public final class CheatBreakerAPI extends JavaPlugin implements Listener {
                         getPlayerChannels(event.getPlayer()).forEach(channel -> channel.removePlayer(event.getPlayer()));
 
                         playersRunningCheatBreaker.remove(event.getPlayer().getUniqueId());
+                        teammateLeaders.remove(event.getPlayer().getUniqueId());
                         playersNotRegistered.remove(event.getPlayer().getUniqueId());
                         playerActiveChannels.remove(event.getPlayer().getUniqueId());
                         muteMap.remove(event.getPlayer().getUniqueId());
@@ -178,6 +182,7 @@ public final class CheatBreakerAPI extends JavaPlugin implements Listener {
 
                             if (!isRunningCheatBreaker(event.getPlayer())) {
                                 playersNotRegistered.add(event.getPlayer().getUniqueId());
+                                teammateLeaders.remove(event.getPlayer().getUniqueId());
                                 packetQueue.remove(event.getPlayer().getUniqueId());
                                 if (CheatBreakerAPI.this.getConfig().getBoolean("kick.enabled")) {
                                     event.getPlayer().kickPlayer(ChatColor.translateAlternateColorCodes('&', CheatBreakerAPI.this.getConfig().getString("kick.message")));
@@ -204,6 +209,7 @@ public final class CheatBreakerAPI extends JavaPlugin implements Listener {
                     registerPlayer(player);
                 } else {
                     playersNotRegistered.add(player.getUniqueId());
+                    teammateLeaders.remove(player.getUniqueId());
                     packetQueue.remove(player.getUniqueId());
                 }
             }
@@ -222,7 +228,7 @@ public final class CheatBreakerAPI extends JavaPlugin implements Listener {
 
         if (packetQueue.containsKey(player.getUniqueId())) {
             packetQueue.get(player.getUniqueId()).forEach(p -> {
-                sendPacket(player, p);
+                sendOrQueuePacket(player, p);
             });
 
             packetQueue.remove(player.getUniqueId());
@@ -501,6 +507,46 @@ public final class CheatBreakerAPI extends JavaPlugin implements Listener {
     *  message if not.
     */
     public boolean sendPacket(Player player, CBPacket packet) {
+        if (!(packet instanceof CBPacketTeammates) || playersNotRegistered.contains(player.getUniqueId())) {
+            return sendOrQueuePacket(player, packet);
+        }
+
+        CBPacketTeammates team = (CBPacketTeammates) packet;
+        UUID id = player.getUniqueId();
+        if (!team.getPlayers().containsKey(id)) {
+            teammateLeaders.remove(id);
+            return sendOrQueuePacket(player, packet);
+        }
+
+        boolean firstUpdate = !teammateLeaders.containsKey(id);
+        teammateLeaders.put(id, team.getLeader());
+        if (!firstUpdate) {
+            return sendOrQueuePacket(player, packet);
+        }
+
+        for (UUID member : team.getPlayers().keySet()) {
+            if (member.equals(id) || !teammateLeaders.containsKey(member)) {
+                continue;
+            }
+
+            UUID leader = teammateLeaders.get(member);
+            if (!Objects.equals(leader, team.getLeader()) && !(member.equals(leader) && id.equals(team.getLeader()))) {
+                continue;
+            }
+
+            Player viewer = Bukkit.getPlayer(member);
+            if (viewer == null || !viewer.getWorld().equals(player.getWorld())) {
+                continue;
+            }
+
+            CBPacketTeammates update = new CBPacketTeammates(leader, team.getLastMs(), new HashMap<>(team.getPlayers()));
+            validatePlayers(viewer, update);
+            sendOrQueuePacket(viewer, update);
+        }
+        return sendOrQueuePacket(player, packet);
+    }
+
+    private boolean sendOrQueuePacket(Player player, CBPacket packet) {
         if (isRunningCheatBreaker(player)) {
             player.sendPluginMessage(this, MESSAGE_CHANNEL, CBPacket.getPacketData(packet));
             Bukkit.getPluginManager().callEvent(new CBPacketSentEvent(player, packet));
