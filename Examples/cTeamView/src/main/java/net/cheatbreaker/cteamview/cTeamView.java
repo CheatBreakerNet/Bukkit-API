@@ -22,6 +22,7 @@ public final class cTeamView extends JavaPlugin implements Listener {
     public void onEnable() {
         this.saveDefaultConfig();
         Bukkit.getPluginManager().registerEvents(this, this);
+        Bukkit.getScheduler().runTaskTimer(this, this::refreshTeamViews, 0L, 20L);
     }
 
     @EventHandler
@@ -64,14 +65,31 @@ public final class cTeamView extends JavaPlugin implements Listener {
                 .filter(player -> player != null && !player.getUniqueId().equals(excludedPlayer))
                 .collect(Collectors.toList());
 
+        Map<UUID, Map<String, Double>> teamMembers = buildTeamMembers(onlineMembers);
+        if (config.getBoolean("team.debug", false)) {
+            for (Map.Entry<UUID, Map<String, Double>> entry : teamMembers.entrySet()) {
+                Player teammate = Bukkit.getPlayer(entry.getKey());
+                getLogger().info("Sending team position to " + viewer.getName() + " in "
+                        + viewer.getWorld().getName() + " for " + teammate.getName() + " ("
+                        + entry.getKey() + ") in " + teammate.getWorld().getName() + ": " + entry.getValue());
+            }
+        }
+
         CheatBreakerAPI.getInstance().sendTeammates(
                 viewer,
-                new CBPacketTeammates(
-                        viewer.getUniqueId(),
-                        System.currentTimeMillis(),
-                        buildTeamMembers(onlineMembers)
-                )
+                new CBPacketTeammates(viewer.getUniqueId(), System.currentTimeMillis(), teamMembers)
         );
+    }
+
+    private void refreshTeamViews() {
+        List<String> memberUUIDs = getConfig().getStringList("team.members");
+
+        for (String memberUUID : memberUUIDs) {
+            Player viewer = Bukkit.getPlayer(UUID.fromString(memberUUID));
+            if (viewer != null) {
+                sendTeamView(viewer, null);
+            }
+        }
     }
 
     private Map<UUID, Map<String, Double>> buildTeamMembers(List<Player> players) {
