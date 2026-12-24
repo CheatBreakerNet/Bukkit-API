@@ -48,7 +48,11 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.plugin.messaging.Messenger;
 import org.bukkit.util.Vector;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -86,9 +90,18 @@ public final class CheatBreakerAPI extends JavaPlugin implements Listener {
         instance = this;
 
         saveDefaultConfig();
-        if (!getConfig().isSet("update-checker")) {
-            getConfig().options().copyDefaults(true);
-            saveConfig();
+        Path configPath = getDataFolder().toPath().resolve("config.yml");
+        try {
+            String config = new String(Files.readAllBytes(configPath), StandardCharsets.UTF_8);
+            if (!config.contains("update-checker:")) {
+                String updateChecker = (config.endsWith("\n") ? "\n" : "\n\n")
+                        + "# Toggle if the server should check for updates every 24 hours and message staff when there is one\n"
+                        + "update-checker:\n"
+                        + "  enabled: true\n";
+                Files.write(configPath, updateChecker.getBytes(StandardCharsets.UTF_8), StandardOpenOption.APPEND);
+            }
+        } catch (IOException e) {
+            getLogger().warning("Could not add the update-checker option to config.yml: " + e.getMessage());
         }
 
         Messenger messenger = getServer().getMessenger();
