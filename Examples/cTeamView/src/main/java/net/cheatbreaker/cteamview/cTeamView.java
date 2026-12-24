@@ -5,7 +5,6 @@ import com.cheatbreaker.nethandler.server.CBPacketTeammates;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.bukkit.Bukkit;
@@ -13,6 +12,7 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.entity.Player;
 
@@ -26,19 +26,48 @@ public final class cTeamView extends JavaPlugin implements Listener {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
+        UUID joiningPlayer = event.getPlayer().getUniqueId();
+        List<String> memberUUIDs = getConfig().getStringList("team.members");
+
+        if (!memberUUIDs.contains(joiningPlayer.toString())) {
+            return;
+        }
+
+        for (String memberUUID : memberUUIDs) {
+            Player viewer = Bukkit.getPlayer(UUID.fromString(memberUUID));
+            if (viewer != null) {
+                sendTeamView(viewer, null);
+            }
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        UUID leavingPlayer = event.getPlayer().getUniqueId();
+        List<String> memberUUIDs = getConfig().getStringList("team.members");
+
+        for (String memberUUID : memberUUIDs) {
+            Player viewer = Bukkit.getPlayer(UUID.fromString(memberUUID));
+            if (viewer != null && !viewer.getUniqueId().equals(leavingPlayer)) {
+                sendTeamView(viewer, leavingPlayer);
+            }
+        }
+    }
+
+    private void sendTeamView(Player viewer, UUID excludedPlayer) {
         FileConfiguration config = getConfig();
         List<String> memberUUIDs = config.getStringList("team.members");
 
         List<Player> onlineMembers = memberUUIDs.stream()
                 .map(UUID::fromString)
                 .map(Bukkit::getPlayer)
-                .filter(Objects::nonNull)
+                .filter(player -> player != null && !player.getUniqueId().equals(excludedPlayer))
                 .collect(Collectors.toList());
 
         CheatBreakerAPI.getInstance().sendTeammates(
-                event.getPlayer(),
+                viewer,
                 new CBPacketTeammates(
-                        event.getPlayer().getUniqueId(),
+                        viewer.getUniqueId(),
                         System.currentTimeMillis(),
                         buildTeamMembers(onlineMembers)
                 )
