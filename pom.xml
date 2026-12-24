@@ -9,7 +9,7 @@
     <name>CheatBreakerAPI</name>
     <version>${revision}-SNAPSHOT</version>
     <properties>
-      <revision>3.5.0</revision>
+      <revision>2026.12.0</revision>
       <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
