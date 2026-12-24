@@ -84,6 +84,10 @@ public final class CheatBreakerAPI extends JavaPlugin implements Listener {
         instance = this;
 
         saveDefaultConfig();
+        if (!getConfig().isSet("update-checker")) {
+            getConfig().options().copyDefaults(true);
+            saveConfig();
+        }
 
         Messenger messenger = getServer().getMessenger();
 
