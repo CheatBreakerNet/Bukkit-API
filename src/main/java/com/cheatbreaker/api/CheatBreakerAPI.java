@@ -48,7 +48,11 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.plugin.messaging.Messenger;
 import org.bukkit.util.Vector;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -86,12 +90,31 @@ public final class CheatBreakerAPI extends JavaPlugin implements Listener {
         instance = this;
 
         saveDefaultConfig();
+        Path configPath = getDataFolder().toPath().resolve("config.yml");
+        try {
+            String config = new String(Files.readAllBytes(configPath), StandardCharsets.UTF_8);
+            if (!config.contains("update-checker:")) {
+                String updateChecker = (config.endsWith("\n") ? "\n" : "\n\n")
+                        + "# Toggle if the server should check for updates every 24 hours and message staff when there is one\n"
+                        + "update-checker:\n"
+                        + "  enabled: true\n";
+                Files.write(configPath, updateChecker.getBytes(StandardCharsets.UTF_8), StandardOpenOption.APPEND);
+            }
+        } catch (IOException e) {
+            getLogger().warning("Could not add the update-checker option to config.yml: " + e.getMessage());
+        }
 
         Messenger messenger = getServer().getMessenger();
 
         this.getCommand("cb").setExecutor(new CBCheck());
         this.getCommand("cbm").setExecutor(new CBMessage());
         this.getCommand("cbt").setExecutor(new CBTitle());
+
+        if (getConfig().getBoolean("update-checker.enabled")) {
+            UpdateChecker updateChecker = new UpdateChecker(this);
+            getServer().getPluginManager().registerEvents(updateChecker, this);
+            getServer().getScheduler().runTaskTimerAsynchronously(this, updateChecker, 0L, TimeUnit.HOURS.toSeconds(24) * 20L);
+        }
 
         messenger.registerOutgoingPluginChannel(this, MESSAGE_CHANNEL);
         messenger.registerOutgoingPluginChannel(this, VERSION_CHANNEL);

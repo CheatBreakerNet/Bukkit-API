@@ -2,6 +2,7 @@
 permissions:
   message: "cheatbreaker.message"
   title: "cheatbreaker.title"
+  update: "cheatbreaker.update"
 
 # Toggles if the server will kick someone for not using CheatBreaker.
 kick:
@@ -12,3 +13,7 @@ kick:
 auth-message:
   enabled: true
   message: "&aYou are now verified using &r&c&lCheat&r&f&lBreaker"
+
+# Toggle if the server should check for updates every 24 hours and message staff when there is one
+update-checker:
+  enabled: true
