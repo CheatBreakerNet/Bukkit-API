@@ -1,8 +1,5 @@
 package com.cheatbreaker.api;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -11,16 +8,14 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.Reader;
+import java.io.InputStream;
 import java.net.URL;
 import java.net.URLConnection;
-import java.nio.charset.StandardCharsets;
 
 @RequiredArgsConstructor
 class UpdateChecker implements Runnable, Listener {
 
-    private static final String LATEST_RELEASE_URL = "https://api.github.com/repos/CheatBreakerNet/Bukkit-API/releases/latest";
+    private static final String LATEST_RELEASE_URL = "https://github.com/CheatBreakerNet/Bukkit-API/releases/latest";
 
     private final CheatBreakerAPI plugin;
 
@@ -33,12 +28,12 @@ class UpdateChecker implements Runnable, Listener {
             connection.setConnectTimeout(10000);
             connection.setReadTimeout(10000);
 
-            JsonObject release;
-            try (Reader reader = new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8)) {
-                release = new JsonParser().parse(reader).getAsJsonObject();
+            String releaseUrl;
+            try (InputStream ignored = connection.getInputStream()) {
+                releaseUrl = connection.getURL().toString();
             }
 
-            String tag = release.get("tag_name").getAsString();
+            String tag = releaseUrl.substring(releaseUrl.lastIndexOf('/') + 1);
             String[] latest = tag.split("\\.");
             String[] current = plugin.getDescription().getVersion().split("\\.");
 
@@ -51,7 +46,7 @@ class UpdateChecker implements Runnable, Listener {
                 return;
             }
 
-            String message = ChatColor.YELLOW + "CheatBreakerAPI " + tag + " is available: " + ChatColor.WHITE + release.get("html_url").getAsString();
+            String message = ChatColor.YELLOW + "CheatBreakerAPI " + tag + " is available: " + ChatColor.WHITE + releaseUrl;
 
             Bukkit.getScheduler().runTask(plugin, () -> {
                 updateMessage = message;
@@ -62,7 +57,7 @@ class UpdateChecker implements Runnable, Listener {
             });
         } catch (NumberFormatException e) {
             plugin.getLogger().warning("Could not check for updates: the installed version or the latest release is not a version number");
-        } catch (IOException | JsonParseException e) {
+        } catch (IOException e) {
             plugin.getLogger().warning("Could not check for updates: " + e.getMessage());
         }
     }
