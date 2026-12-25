@@ -1,0 +1,11 @@
+name: cWaypointSync
+version: ${project.version}
+main: net.cheatbreaker.cwaypointsync.WaypointSync
+depend: [CheatBreakerAPI]
+commands:
+  wpsync:
+    permission: cwaypointsync.test
+    usage: /wpsync <on|off|list|replay|clear>
+permissions:
+  cwaypointsync.test:
+    default: op
