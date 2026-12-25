@@ -300,6 +300,13 @@ public final class CheatBreakerAPI extends JavaPlugin implements Listener {
         sendPacket(player, new CBPacketServerRule(ServerRule.FORCE_DISABLE_FAST_MATH, state));
     }
 
+    /**
+     * Makes a 1.7.10 client process packets every frame like 1.8.9 instead of once per tick. Off unless a server turns it on.
+     */
+    public void setPerFramePackets(Player player, boolean state) {
+        sendPacket(player, new CBPacketServerRule(ServerRule.PER_FRAME_PACKETS, state));
+    }
+
     public void setSwingInhibitor(Player player, int frequencyMs, double decayRate, int cpsCap) {
         setSwingInhibitor(player, 0, frequencyMs, decayRate, cpsCap);
     }
