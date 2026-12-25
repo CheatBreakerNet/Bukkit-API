@@ -1,0 +1,2 @@
+# DEFAULT, PER_FRAME or PER_TICK
+packetTiming: PER_FRAME

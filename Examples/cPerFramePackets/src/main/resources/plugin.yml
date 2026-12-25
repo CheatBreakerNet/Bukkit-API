@@ -1,5 +1,0 @@
-name: cPerFramePackets
-version: ${project.version}
-main: net.cheatbreaker.cperframepackets.cPerFramePackets
-api-version: 1.13
-depend: [ CheatBreakerAPI ]
