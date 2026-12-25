@@ -54,6 +54,8 @@
         <dependency>
             <groupId>com.cheatbreaker</groupId>
             <artifactId>CheatBreakerAPI</artifactId>
+            <version>[0,)</version>
+            <scope>provided</scope>
         </dependency>
     </dependencies>
 </project>

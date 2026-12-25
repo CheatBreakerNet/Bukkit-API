@@ -6,23 +6,18 @@ These small examples will help you get started with implementing the CB API into
 
 If you suspect an issue you can submit one [here](https://github.com/CheatBreakerNet/Bukkit-API/issues).
 
-## Get the Source
+## Build an example
 
-1. Install maven `sudo apt-get install maven`
-2. Verify installation `mvn -v`
-3. Clone the repository `git clone https://github.com/CheatBreakerNet/Bukkit-API.git`
-4. Navigate to the new folder `cd Bukkit-API/Examples`
-5. Navigate to the example directory you want to compile (e.g. `cd cMiniMap`)
-6. Create a folder named `lib`
-7. Download our [latest API jar file](https://github.com/CheatBreakerNet/Bukkit-API/releases/latest)
-8. Move the `CheatBreakerAPI.jar` file you downloaded to the `lib` folder
-9. Import `pom.xml` into your IDE
+Install Maven and a JDK, then run these commands from the repository root.
 
-## Compile a Build
+```sh
+git submodule update --init --recursive
+mvn -f NetHandler/pom.xml clean install
+mvn clean install
+mvn -f Examples/<example_name>/pom.xml clean package
+```
 
-1. Navigate to the example directory (e.g. `cd Bukkit-API/Examples/cMiniMap`)
-2. Run `mvn clean install`
-3. Find the compiled jar at `target/(Example name).jar`
+Each example uses the highest CheatBreakerAPI version Maven can resolve. Run `mvn install` at the repository root after changing the API. If a higher version is already installed, Maven will prefer it. Maven does not download jars from GitHub Releases.
 
 ## Contributing
 
