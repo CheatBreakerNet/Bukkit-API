@@ -107,7 +107,7 @@
         <dependency>
             <groupId>com.cheatbreaker</groupId>
             <artifactId>CheatBreakerAPINetHandler</artifactId>
-            <version>1.0-SNAPSHOT</version>
+            <version>2026.12.0-SNAPSHOT</version>
         </dependency>
     </dependencies>
 </project>
