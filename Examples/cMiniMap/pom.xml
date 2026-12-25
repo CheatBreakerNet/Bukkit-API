@@ -6,7 +6,7 @@
 
     <groupId>net.cheatbreaker</groupId>
     <artifactId>cMiniMap</artifactId>
-    <version>1.0-SNAPSHOT</version>
+    <version>2026.12.0</version>
     <packaging>jar</packaging>
 
     <name>cMiniMap</name>
@@ -75,9 +75,6 @@
         <dependency>
             <groupId>com.cheatbreaker</groupId>
             <artifactId>CheatBreakerAPI</artifactId>
-            <version>1.0-SNAPSHOT</version>
-            <systemPath>${project.basedir}/../../target/CheatBreakerAPI.jar</systemPath>
-            <scope>system</scope>
         </dependency>
     </dependencies>
 </project>
