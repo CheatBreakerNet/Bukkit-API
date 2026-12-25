@@ -1,0 +1,5 @@
+name: cPacketTiming
+version: ${project.version}
+main: net.cheatbreaker.cpackettiming.cPacketTiming
+api-version: 1.13
+depend: [ CheatBreakerAPI ]
