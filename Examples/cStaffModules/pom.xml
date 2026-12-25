@@ -76,7 +76,7 @@
             <groupId>com.cheatbreaker</groupId>
             <artifactId>CheatBreakerAPI</artifactId>
             <version>1.0-SNAPSHOT</version>
-            <systemPath>${project.basedir}/lib/CheatBreakerAPI.jar</systemPath>
+            <systemPath>${project.basedir}/../../target/CheatBreakerAPI.jar</systemPath>
             <scope>system</scope>
         </dependency>
     </dependencies>
