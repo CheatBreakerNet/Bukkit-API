@@ -7,6 +7,12 @@ commands:
     description: Request a server transfer for an online player.
     usage: /ctransfer <username> <server address>
     permission: ctransfer.use
+  cping:
+    description: Request an online player's ping to a Minecraft server.
+    usage: /cping <username> <server address>
+    permission: ctransfer.ping
 permissions:
+  ctransfer.ping:
+    default: op
   ctransfer.use:
     default: op
