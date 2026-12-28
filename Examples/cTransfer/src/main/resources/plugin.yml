@@ -1,0 +1,12 @@
+name: cTransfer
+version: ${project.version}
+main: net.cheatbreaker.ctransfer.cTransfer
+api-version: 1.13
+commands:
+  ctransfer:
+    description: Request a server transfer for an online player.
+    usage: /ctransfer <username> <server address>
+    permission: ctransfer.use
+permissions:
+  ctransfer.use:
+    default: op
